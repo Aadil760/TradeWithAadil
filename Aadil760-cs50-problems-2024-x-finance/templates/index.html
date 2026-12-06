@@ -1,0 +1,215 @@
+{% extends "layout.html" %}
+{% block title %}Portfolio{% endblock %}
+
+{% block main %}
+<!-- Line 5-19: Header + LIVE Badge + Action Buttons -->
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <div>
+        <div class="d-flex align-items-center gap-2">
+            <h2 class="fw-bold mb-0">My Portfolio</h2>
+            <span class="badge-buy d-inline-flex align-items-center gap-1" id="liveIndicator" style="font-size: 0.72rem;">
+                <span style="width: 7px; height: 7px; background: #22c55e; border-radius: 50%; display: inline-block;"></span>
+                LIVE (30s)
+            </span>
+        </div>
+        <p class="text-muted small mb-0">Live NSE/BSE holdings & real-time Profit / Loss tracker</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="/buy" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Buy Stock</a>
+        <a href="/add_cash" class="btn btn-outline-secondary rounded-3"><i class="bi bi-wallet2 me-1"></i>Add Cash</a>
+    </div>
+</div>
+
+<!-- Line 23-44: Top 3 Summary Cards (with IDs for Live Update) -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="stat-card highlight">
+            <div class="stat-label text-light">Total Net Worth</div>
+            <p class="stat-value" id="netWorthVal">{{ total_value | usd }}</p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-card">
+            <div class="stat-label">Available Cash</div>
+            <p class="stat-value text-info" id="cashVal">{{ cash | usd }}</p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-card">
+            <div class="stat-label">Total Profit / Loss</div>
+            <p class="stat-value {{ 'text-success' if overall_pnl >= 0 else 'text-danger' }}" id="overallPnlVal">
+                {{ '+' if overall_pnl >= 0 else '' }}{{ overall_pnl | usd }}
+                <span class="fs-6 fw-semibold">({{ '+' if overall_pnl_pct >= 0 else '' }}{{ overall_pnl_pct }}%)</span>
+            </p>
+        </div>
+    </div>
+</div>
+
+<!-- Line 47-76: Portfolio Allocation Donut Chart & Asset Breakdown -->
+{% if portfolio %}
+<div class="row g-3 mb-4">
+    <div class="col-lg-5">
+        <div class="fintech-card h-100 d-flex flex-column justify-content-center align-items-center p-4">
+            <h6 class="fw-bold text-uppercase text-muted small mb-3 align-self-start">Portfolio Allocation</h6>
+            <div style="max-width: 230px; width: 100%;">
+                <canvas id="allocationChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-7">
+        <div class="fintech-card h-100 p-4 d-flex flex-column justify-content-between">
+            <div>
+                <h6 class="fw-bold text-uppercase text-muted small mb-3">Asset Breakdown</h6>
+                <div class="d-flex justify-content-between py-2 border-bottom border-secondary border-opacity-25">
+                    <span class="text-light">Available Cash</span>
+                    <span class="fw-semibold text-info">{{ '%.1f'|format((cash / total_value) * 100) }}%</span>
+                </div>
+                {% for stock in portfolio %}
+                <div class="d-flex justify-content-between py-2 border-bottom border-secondary border-opacity-25">
+                    <span class="text-light">{{ stock.symbol }}</span>
+                    <span class="fw-semibold text-white">{{ '%.1f'|format((stock.total / total_value) * 100) }}%</span>
+                </div>
+                {% endfor %}
+            </div>
+            <p class="text-muted small mb-0 mt-3"><i class="bi bi-info-circle me-1"></i>Hover over the chart ring to inspect exact ₹ values.</p>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Line 79-125: Holdings Table with Live P&L Classes -->
+<div class="fintech-card p-0 overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-custom">
+            <thead>
+                <tr>
+                    <th class="text-start">Symbol</th>
+                    <th class="text-start">Company</th>
+                    <th class="text-end">Qty</th>
+                    <th class="text-end">Avg. Cost</th>
+                    <th class="text-end">Live Price</th>
+                    <th class="text-end">Current Value</th>
+                    <th class="text-end">Profit / Loss</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for stock in portfolio %}
+                <tr data-symbol="{{ stock.symbol }}">
+                    <td class="text-start"><span class="symbol-pill">{{ stock.symbol }}</span></td>
+                    <td class="text-start fw-medium">{{ stock.name }}</td>
+                    <td class="text-end fw-semibold">{{ stock.shares }}</td>
+                    <td class="text-end text-muted">{{ stock.avg_price | usd }}</td>
+                    <td class="text-end live-price">{{ stock.price | usd }}</td>
+                    <td class="text-end fw-bold live-total">{{ stock.total | usd }}</td>
+                    <td class="text-end live-pnl">
+                        {% if stock.pnl >= 0 %}
+                            <span class="badge-buy d-inline-flex align-items-center gap-1">
+                                <i class="bi bi-caret-up-fill"></i>
+                                +{{ stock.pnl | usd }} (+{{ stock.pnl_pct }}%)
+                            </span>
+                        {% else %}
+                            <span class="badge-sell d-inline-flex align-items-center gap-1">
+                                <i class="bi bi-caret-down-fill"></i>
+                                {{ stock.pnl | usd }} ({{ stock.pnl_pct }}%)
+                            </span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="7" class="text-center py-5 text-muted">
+                        <i class="bi bi-inbox fs-2 d-block mb-2"></i>
+                        No stocks in your portfolio yet. Click <strong>Buy Stock</strong> to start trading!
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Line 128-206: Chart.js Donut Chart + 30-Second Silent Live Auto-Refresh -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    {% if portfolio %}
+    // 1. Render Portfolio Allocation Donut Chart
+    const allocLabels = ['Available Cash', {% for s in portfolio %}{{ s.symbol | tojson }},{% endfor %}];
+    const allocValues = [{{ cash }}, {% for s in portfolio %}{{ s.total }},{% endfor %}];
+    const palette = ['#38bdf8', '#3b82f6', '#22c55e', '#a855f7', '#f59e0b', '#ec4899', '#14b8a6', '#f43f5e'];
+
+    new Chart(document.getElementById('allocationChart'), {
+        type: 'doughnut',
+        data: {
+            labels: allocLabels,
+            datasets: [{
+                data: allocValues,
+                backgroundColor: palette.slice(0, allocLabels.length),
+                borderColor: '#0f172a',
+                borderWidth: 3,
+                hoverOffset: 6
+            }]
+        },
+        options: {
+            cutout: '68%',
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    backgroundColor: '#0f172a',
+                    bodyColor: '#ffffff',
+                    borderColor: 'rgba(148, 163, 184, 0.25)',
+                    borderWidth: 1,
+                    callbacks: {
+                        label: (c) => ` ₹${c.parsed.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`
+                    }
+                }
+            }
+        }
+    });
+    {% endif %}
+
+    // 2. Silent 30-Second Live Price & P&L Auto-Refresh
+    function formatINR(num) {
+        return '₹' + Number(num).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    async function refreshPortfolioSilently() {
+        const indicator = document.getElementById('liveIndicator');
+        if (indicator) indicator.style.opacity = '0.5';
+
+        try {
+            const res = await fetch('/api/portfolio?_=' + Date.now());
+            if (!res.ok) return;
+            const data = await res.json();
+
+            document.getElementById('netWorthVal').textContent = formatINR(data.total_value);
+            document.getElementById('cashVal').textContent = formatINR(data.cash);
+
+            const overallEl = document.getElementById('overallPnlVal');
+            const ovSign = data.overall_pnl >= 0 ? '+' : '';
+            overallEl.className = `stat-value ${data.overall_pnl >= 0 ? 'text-success' : 'text-danger'}`;
+            overallEl.innerHTML = `${ovSign}${formatINR(data.overall_pnl)} <span class="fs-6 fw-semibold">(${ovSign}${data.overall_pnl_pct.toFixed(2)}%)</span>`;
+
+            data.portfolio.forEach(item => {
+                const row = document.querySelector(`tr[data-symbol="${item.symbol}"]`);
+                if (!row) return;
+                row.querySelector('.live-price').textContent = formatINR(item.price);
+                row.querySelector('.live-total').textContent = formatINR(item.total);
+
+                const isPos = item.pnl >= 0;
+                const sign = isPos ? '+' : '';
+                row.querySelector('.live-pnl').innerHTML = `
+                    <span class="${isPos ? 'badge-buy' : 'badge-sell'} d-inline-flex align-items-center gap-1">
+                        <i class="bi ${isPos ? 'bi-caret-up-fill' : 'bi-caret-down-fill'}"></i>
+                        ${sign}${formatINR(item.pnl)} (${sign}${item.pnl_pct.toFixed(2)}%)
+                    </span>`;
+            });
+        } catch (err) {
+            console.error('Auto-refresh failed:', err);
+        } finally {
+            if (indicator) indicator.style.opacity = '1';
+        }
+    }
+
+    setInterval(refreshPortfolioSilently, 30000);
+</script>
+{% endblock %}

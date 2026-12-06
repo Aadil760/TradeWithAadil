@@ -1,0 +1,44 @@
+{% extends "layout.html" %}
+{% block title %}Transaction History{% endblock %}
+{% block main %}
+<div class="mb-4">
+    <h2 class="fw-bold mb-0">Transaction History</h2>
+    <p class="text-muted small">Complete log of all your buy and sell orders</p>
+</div>
+<div class="fintech-card p-0 overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-custom">
+            <thead>
+                <tr>
+                    <th class="text-start">Symbol</th>
+                    <th class="text-center">Type</th>
+                    <th class="text-end">Shares</th>
+                    <th class="text-end">Execution Price</th>
+                    <th class="text-end">Date & Time</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for transaction in user_transactions %}
+                <tr>
+                    <td class="text-start"><span class="symbol-pill">{{ transaction["symbol"] }}</span></td>
+                    <td class="text-center">
+                        {% if transaction["shares"] > 0 %}
+                            <span class="badge-buy">BUY</span>
+                        {% else %}
+                            <span class="badge-sell">SELL</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end fw-semibold">{{ transaction["shares"] | abs }}</td>
+                    <td class="text-end">{{ transaction["price"] | usd }}</td>
+                    <td class="text-end text-muted small">{{ transaction["transacted"] }}</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="5" class="text-center py-5 text-muted">No transactions recorded yet.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

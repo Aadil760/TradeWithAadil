@@ -1,0 +1,19 @@
+{% extends "layout.html" %}
+{% block main %}
+<h1>Register</h1>
+<form action="/register" method="post">
+    <div class="mb-3">
+        <label for="username" class="form-label">Username</label>
+        <input type="text" id="username" name="username" class="form-control">
+    </div>
+    <div class="mb-3">
+        <label for="password" class="form-label">Password</label>
+        <input type="password" id="password" name="password" class="form-control">
+    </div>
+    <div class="mb-3">
+        <label for="confirmation" class="form-label">Confirm Password</label>
+        <input type="password" id="confirmation" name="confirmation" class="form-control">
+    </div>
+    <button type="submit" class="btn btn-primary">Register</button>
+</form>
+{% endblock %}

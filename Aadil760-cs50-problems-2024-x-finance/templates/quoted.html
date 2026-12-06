@@ -1,0 +1,159 @@
+{% extends "layout.html" %}
+{% block title %}{{ symbol["symbol"] }} Chart{% endblock %}
+
+{% block main %}
+<div class="fintech-card mx-auto" style="max-width: 740px; text-align: left;">
+    <!-- Top Header -->
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-3">
+        <div>
+            <span class="symbol-pill mb-2 d-inline-block">{{ symbol["symbol"] }}</span>
+            <h3 class="fw-bold text-white mb-0 mt-1">{{ symbol["name"] }}</h3>
+            <span class="text-muted small" id="periodLabel">
+                NSE Real-Time &bull; 1 Month
+                {% if symbol.get("dates") and symbol["dates"]|length > 1 %}
+                    ({{ symbol["dates"][0] }} &ndash; {{ symbol["dates"][-1] }})
+                {% endif %}
+            </span>
+        </div>
+        <div class="text-md-end">
+            <h2 class="fw-bold text-white mb-1">{{ symbol["price"] | usd }}</h2>
+            {% set chg = symbol.get("change", 0) %}
+            {% set chg_pct = symbol.get("change_pct", 0) %}
+            <span id="changeBadge" class="{{ 'badge-buy' if chg >= 0 else 'badge-sell' }} d-inline-flex align-items-center gap-1">
+                <i id="changeIcon" class="bi {{ 'bi-caret-up-fill' if chg >= 0 else 'bi-caret-down-fill' }}"></i>
+                <span id="changeText">
+                    {{ '+' if chg >= 0 else '' }}₹{{ '%.2f'|format(chg) }} ({{ '+' if chg_pct >= 0 else '' }}{{ chg_pct }}%)
+                </span>
+            </span>
+        </div>
+    </div>
+
+    <!-- Groww-Style Chart Box -->
+    <div class="p-3 rounded-4 mb-3" style="background: rgba(7, 13, 25, 0.65); border: 1px solid rgba(148, 163, 184, 0.15);">
+        <canvas id="stockChart" height="125"></canvas>
+    </div>
+
+    <!-- Timeframe Switcher Buttons (1W / 1M / 6M / 1Y) -->
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div class="btn-group" role="group" aria-label="Timeframe">
+            <button type="button" class="btn btn-sm btn-outline-secondary tf-btn" data-period="1wk" data-label="1 Week">1W</button>
+            <button type="button" class="btn btn-sm btn-primary tf-btn active" data-period="1mo" data-label="1 Month">1M</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary tf-btn" data-period="6mo" data-label="6 Months">6M</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary tf-btn" data-period="1y" data-label="1 Year">1Y</button>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="/quote" class="btn btn-outline-secondary btn-sm px-3">Search Another</a>
+            <a href="/buy" class="btn btn-primary btn-sm px-3"><i class="bi bi-bag-plus me-1"></i>Buy {{ symbol["symbol"] }}</a>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    const stockSymbol = {{ symbol["symbol"] | tojson }};
+    const ctx = document.getElementById('stockChart').getContext('2d');
+    let stockChart;
+
+    function buildChart(labels, dataPoints, isPositive) {
+        const lineColor = isPositive ? '#22c55e' : '#ef4444';
+        const fillTop = isPositive ? 'rgba(34, 197, 94, 0.28)' : 'rgba(239, 68, 68, 0.28)';
+        const gradient = ctx.createLinearGradient(0, 0, 0, 260);
+        gradient.addColorStop(0, fillTop);
+        gradient.addColorStop(1, 'rgba(0, 0, 0, 0)');
+
+        if (stockChart) {
+            stockChart.destroy();
+        }
+
+        stockChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{
+                    data: dataPoints,
+                    borderColor: lineColor,
+                    backgroundColor: gradient,
+                    borderWidth: 2.5,
+                    pointRadius: 0,
+                    pointHoverRadius: 5,
+                    pointHoverBackgroundColor: lineColor,
+                    fill: true,
+                    tension: 0.35
+                }]
+            },
+            options: {
+                responsive: true,
+                animation: { duration: 300 },
+                interaction: { mode: 'index', intersect: false },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: '#0f172a',
+                        titleColor: '#94a3b8',
+                        bodyColor: '#ffffff',
+                        borderColor: 'rgba(148, 163, 184, 0.25)',
+                        borderWidth: 1,
+                        padding: 10,
+                        displayColors: false,
+                        callbacks: {
+                            label: (c) => '₹' + c.parsed.y.toLocaleString('en-IN', { minimumFractionDigits: 2 })
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { display: false },
+                        ticks: { color: '#94a3b8', maxTicksLimit: 6 }
+                    },
+                    y: {
+                        grid: { color: 'rgba(148, 163, 184, 0.08)' },
+                        ticks: { color: '#94a3b8', callback: (v) => '₹' + v }
+                    }
+                }
+            }
+        });
+    }
+
+    const initialDates = {{ symbol.get("dates", []) | tojson }};
+    const initialPrices = {{ symbol.get("prices", []) | tojson }};
+    buildChart(initialDates, initialPrices, {{ 'true' if symbol.get("change", 0) >= 0 else 'false' }});
+
+    document.querySelectorAll('.tf-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+            document.querySelectorAll('.tf-btn').forEach(b => {
+                b.classList.remove('btn-primary', 'active');
+                b.classList.add('btn-outline-secondary');
+            });
+            btn.classList.remove('btn-outline-secondary');
+            btn.classList.add('btn-primary', 'active');
+
+            const period = btn.dataset.period;
+            const label = btn.dataset.label;
+            const periodLabelEl = document.getElementById('periodLabel');
+            periodLabelEl.textContent = `Loading ${label} data...`;
+
+            try {
+                const url = `/api/chart?symbol=${encodeURIComponent(stockSymbol)}&period=${encodeURIComponent(period)}&_=${Date.now()}`;
+                const res = await fetch(url);
+                if (!res.ok) throw new Error("Failed");
+                const data = await res.json();
+
+                const dateRange = data.dates.length > 1 ? ` (${data.dates[0]} – ${data.dates[data.dates.length - 1]})` : '';
+                periodLabelEl.textContent = `NSE Real-Time • ${label}${dateRange}`;
+
+                const isPos = data.change >= 0;
+                const badge = document.getElementById('changeBadge');
+                const icon = document.getElementById('changeIcon');
+                badge.className = `${isPos ? 'badge-buy' : 'badge-sell'} d-inline-flex align-items-center gap-1`;
+                icon.className = `bi ${isPos ? 'bi-caret-up-fill' : 'bi-caret-down-fill'}`;
+                const sign = isPos ? '+' : '';
+                document.getElementById('changeText').textContent = `${sign}₹${data.change.toFixed(2)} (${sign}${data.change_pct}%)`;
+
+                buildChart(data.dates, data.prices, isPos);
+            } catch (err) {
+                periodLabelEl.textContent = `Error loading ${label} chart`;
+            }
+        });
+    });
+</script>
+{% endblock %}
