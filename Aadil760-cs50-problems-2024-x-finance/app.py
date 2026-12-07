@@ -402,7 +402,10 @@ def admin_dashboard():
                 "SELECT transactions.*, users.username FROM transactions JOIN users ON transactions.id = users.id ORDER BY transactions.timestamp DESC"
             )
         except Exception:
-            transactions = db.execute("SELECT * FROM transactions")
+            try:
+                transactions = db.execute("SELECT * FROM transactions")
+            except Exception:
+                transactions = []
 
     return render_template(
         "admin.html",
@@ -411,3 +414,25 @@ def admin_dashboard():
         total_users=len(users),
         total_trades=len(transactions),
     )
+    
+@app.route("/admin_login", methods=["GET", "POST"])
+def admin_login():
+    """Admin Login Route"""
+    if request.method == "POST":
+        username = request.form.get("username")
+        password = request.form.get("password")
+
+        if username == "admin" and password == "admin123":
+            session["is_admin"] = True
+            return redirect("/admin")
+        else:
+            return apology("Invalid Admin Username or Password", 403)
+
+    return render_template("admin_login.html")
+
+
+@app.route("/admin_logout")
+def admin_logout():
+    """Admin Logout"""
+    session.pop("is_admin", None)
+    return redirect("/login")
