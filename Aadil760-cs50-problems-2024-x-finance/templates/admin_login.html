@@ -1,0 +1,22 @@
+{% extends "layout.html" %}
+
+{% block title %}
+    Admin Login
+{% endblock %}
+
+{% block main %}
+<div class="container mt-5" style="max-width: 420px;">
+    <div class="card shadow p-4">
+        <h3 class="text-center mb-3">Admin Panel Login</h3>
+        <form action="/admin_login" method="post">
+            <div class="mb-3">
+                <input autocomplete="off" autofocus class="form-control" name="username" placeholder="Admin Username" type="text" required>
+            </div>
+            <div class="mb-3">
+                <input class="form-control" name="password" placeholder="Admin Password" type="password" required>
+            </div>
+            <button class="btn btn-dark w-100" type="submit">Login as Admin</button>
+        </form>
+    </div>
+</div>
+{% endblock %}
