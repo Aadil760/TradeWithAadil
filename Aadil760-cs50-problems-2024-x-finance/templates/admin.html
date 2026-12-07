@@ -11,7 +11,6 @@
         <a href="/admin_logout" class="btn btn-danger btn-sm">Admin Logout</a>
     </div>
 
-    <!-- Summary Cards -->
     <div class="row mb-4 text-center">
         <div class="col-md-6 mb-2">
             <div class="card bg-primary text-white p-3 shadow-sm">
@@ -21,13 +20,12 @@
         </div>
         <div class="col-md-6 mb-2">
             <div class="card bg-success text-white p-3 shadow-sm">
-                <h5>Total Transactions Executed</h5>
+                <h5>Total Transactions</h5>
                 <h2>{{ total_trades }}</h2>
             </div>
         </div>
     </div>
 
-    <!-- All Users Table -->
     <h4 class="mt-4 mb-3">Registered Users & Wallet Balance</h4>
     <div class="table-responsive mb-5">
         <table class="table table-bordered table-striped">
@@ -41,42 +39,35 @@
             <tbody>
                 {% for user in users %}
                 <tr>
-                    <td>{{ user.id }}</td>
-                    <td><strong>{{ user.username }}</strong></td>
-                    <td>₹{{ "{:,.2f}".format(user.cash) }}</td>
+                    <td>{{ user['id'] }}</td>
+                    <td><strong>{{ user['username'] }}</strong></td>
+                    <td>₹{{ user['cash'] }}</td>
                 </tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
 
-    <!-- All Transactions Table -->
     <h4 class="mt-4 mb-3">All Platform Transactions</h4>
     <div class="table-responsive">
         <table class="table table-bordered table-hover">
             <thead class="table-dark">
                 <tr>
-                    <th>Username</th>
+                    <th>User</th>
                     <th>Symbol</th>
                     <th>Shares</th>
                     <th>Price (₹)</th>
-                    <th>Date & Time</th>
+                    <th>Time</th>
                 </tr>
             </thead>
             <tbody>
                 {% for tx in transactions %}
                 <tr>
-                    <td>{{ tx.username }}</td>
-                    <td><strong>{{ tx.symbol }}</strong></td>
-                    <td>
-                        {% if tx.shares > 0 %}
-                            <span class="badge bg-success">BUY ({{ tx.shares }})</span>
-                        {% else %}
-                            <span class="badge bg-danger">SELL ({{ tx.shares | abs }})</span>
-                        {% endif %}
-                    </td>
-                    <td>₹{{ "{:,.2f}".format(tx.price) }}</td>
-                    <td>{{ tx.timestamp }}</td>
+                    <td>{{ tx.get('username') or tx.get('user_id') or tx.get('id') }}</td>
+                    <td><strong>{{ tx.get('symbol', '-') }}</strong></td>
+                    <td>{{ tx.get('shares', '-') }}</td>
+                    <td>₹{{ tx.get('price', '-') }}</td>
+                    <td>{{ tx.get('timestamp') or tx.get('transacted') or '-' }}</td>
                 </tr>
                 {% endfor %}
             </tbody>
