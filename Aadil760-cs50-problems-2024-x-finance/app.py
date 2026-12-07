@@ -384,3 +384,49 @@ def add_cash():
         return redirect("/")
 
     return render_template("add_cash.html")
+
+# --- ADMIN PANEL ROUTES ---
+@app.route("/admin_login", methods=["GET", "POST"])
+def admin_login():
+    """Admin Login Route"""
+    if request.method == "POST":
+        username = request.form.get("username")
+        password = request.form.get("password")
+
+        # Admin credentials (Aap inhe apne hisaab se badal sakte hain)
+        if username == "admin" and password == "admin123":
+            session["is_admin"] = True
+            return redirect("/admin")
+        else:
+            return apology("Invalid Admin Username or Password", 403)
+
+    return render_template("admin_login.html")
+
+
+@app.route("/admin")
+def admin_dashboard():
+    """Admin Dashboard to view all users and transactions"""
+    if not session.get("is_admin"):
+        return redirect("/admin_login")
+
+    users = db.execute("SELECT id, username, cash FROM users ORDER BY id ASC")
+    transactions = db.execute(
+        "SELECT transactions.*, users.username FROM transactions JOIN users ON transactions.user_id = users.id ORDER BY transactions.timestamp DESC"
+    )
+    total_users = len(users)
+    total_trades = len(transactions)
+
+    return render_template(
+        "admin.html",
+        users=users,
+        transactions=transactions,
+        total_users=total_users,
+        total_trades=total_trades,
+    )
+
+
+@app.route("/admin_logout")
+def admin_logout():
+    """Admin Logout"""
+    session.pop("is_admin", None)
+    return redirect("/login")
